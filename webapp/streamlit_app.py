@@ -19,7 +19,6 @@ st.set_page_config(page_title="mineralML", page_icon="💎", initial_sidebar_sta
 st.set_page_config(initial_sidebar_state="expanded")  # additive: keeps the width, and opens the sidebar on every screen size
 
 OXIDES = mm.OXIDES + ["ZrO2"]
-SAMPLE_COLS = ["SampleID", "Sample", "Sample Name", "Sample ID"]
 MAX_ROWS = 200_000
 SOURCES = ["Upload a file", "Use the example dataset", "Type in analyses"]
 MODES = {
@@ -524,17 +523,7 @@ def show_predictions(results, include_stoich):
     st.bar_chart(counts, horizontal=True, x_label="", y_label="Number of analyses")
 
     st.subheader("Predictions")
-    show_cols = [c for c in SAMPLE_COLS + ["Mineral"] if c in results.columns] + [
-        "Predict_Mineral", "Submineral", "Prediction_Score", "Prediction_Score_Sigma",
-        "Second_Predict_Mineral", "Second_Prediction_Score",
-    ]
-    # Headline results (Fo, An, Mg#...) right after the oxides and Total, before other columns
-    stoich = with_stoichiometry(results)
-    rest = [c for c in stoich.columns if c in results.columns and c not in show_cols]
-    at = max((i + 1 for i, c in enumerate(rest) if c == "Total" or c in mm.ZirconCalculator.OXIDE_MASSES), default=0)
-    keys = [c for c in mm.KEY_STOICHIOMETRY_COLUMNS if c in stoich.columns and stoich[c].notna().any()]
-    show_cols += rest[:at] + keys + rest[at:]
-    table = stoich[show_cols]
+    table = dg.prediction_table(results)
     st.dataframe(
         table,
         column_config={

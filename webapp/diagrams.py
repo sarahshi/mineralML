@@ -447,3 +447,13 @@ def render_pdf_pages(pages):
             pdf.savefig(fig, bbox_inches="tight", pad_inches=0.1, facecolor="white")
             plt.close(fig)
     return buf.getvalue()
+
+
+def prediction_table(results):
+    """The predictions table: sample name, oxides and Total, predictions, then headline results (Fo, An...)."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        stoich = mm.append_stoichiometry(results)  # already ordered oxides, Total, predictions, headline results
+    sample = [c for c in ["SampleID", "Sample", "Sample Name", "Sample ID"] if c in results.columns]
+    keys = [c for c in mm.KEY_STOICHIOMETRY_COLUMNS if c in stoich.columns and stoich[c].notna().any()]
+    return stoich[sample + [c for c in stoich.columns if c not in sample and (c in results.columns or c in keys)]]
