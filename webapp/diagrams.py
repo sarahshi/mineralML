@@ -139,7 +139,7 @@ def _prep_napyroxene(df, **_):
 
 def _prep_amphibole(df, **_):
     dc = mm.AmphiboleClassifier(df).classify()
-    return _finish(df, [dc["Si_T_leake"], dc["Mgno_leake"]], ["Si (apfu)", "Mg#"], dc["Submineral"])
+    return _finish(df, [dc["Si_T_leake"], dc["MgNo_leake"]], ["Si (apfu)", "Mg#"], dc["Submineral"])
 
 
 def _has_oxide_labels(df):

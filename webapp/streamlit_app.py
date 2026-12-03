@@ -528,9 +528,15 @@ def show_predictions(results, include_stoich):
         "Predict_Mineral", "Submineral", "Prediction_Score", "Prediction_Score_Sigma",
         "Second_Predict_Mineral", "Second_Prediction_Score",
     ]
-    show_cols += [c for c in results.columns if c not in show_cols]
+    # Headline results (Fo, An, Mg#...) right after the oxides and Total, before other columns
+    stoich = with_stoichiometry(results)
+    rest = [c for c in stoich.columns if c in results.columns and c not in show_cols]
+    at = max((i + 1 for i, c in enumerate(rest) if c == "Total" or c in mm.ZirconCalculator.OXIDE_MASSES), default=0)
+    keys = [c for c in mm.KEY_STOICHIOMETRY_COLUMNS if c in stoich.columns and stoich[c].notna().any()]
+    show_cols += rest[:at] + keys + rest[at:]
+    table = stoich[show_cols]
     st.dataframe(
-        results[show_cols],
+        table,
         column_config={
             "Prediction_Score": st.column_config.NumberColumn(format="%.3f"),
             "Prediction_Score_Sigma": st.column_config.NumberColumn(format="%.3f"),
@@ -546,15 +552,16 @@ def show_predictions(results, include_stoich):
         help="One sheet with all rows, plus one sheet per predicted mineral (with stoichiometry appended, if selected).",
     )
     d2.download_button(
-        "Download CSV", results.to_csv(index=False).encode(),
+        "Download CSV", table.to_csv(index=False).encode(),
         file_name="mineralML_predictions.csv", mime="text/csv",
-        help="The predictions table above only. No per-mineral sheets and no stoichiometry.",
+        help="The predictions table above only, with headline results such as Fo and An. "
+             "No per-mineral sheets and no full stoichiometry.",
     )
     # A CSV holds a single table, so the per-mineral sheets can only come in the Excel file.
     extra = "a sheet for each mineral with its stoichiometry" if include_stoich else "a sheet for each mineral"
     st.info(
-        f"**Want the stoichiometry? Download the Excel file.** It has an \"All\" sheet plus {extra} "
-        "(moles, cations, site assignments, end-members such as Fo or An). "
+        f"**Want the full stoichiometry? Download the Excel file.** It has an \"All\" sheet plus {extra} "
+        "(moles, cations, site assignments, end-members). "
         "A CSV can only hold one table, so **the CSV contains just the predictions table above**, "
         "and opening it in Excel will not show the other sheets.",
         icon=":material/info:",
@@ -633,7 +640,7 @@ intro.markdown(
 2. Upload a CSV or Excel file, choose **Use the example dataset**, or **Type in analyses**.
 3. Adjust the options if needed. The defaults suit most data.
 4. Results appear below: predictions with Excel/CSV downloads, composition diagrams to download as
-   PDF, SVG or PNG, and the latent space. Stoichiometry is in the **Excel** download only, not the CSV.
+   PDF, SVG or PNG, and the latent space. Full stoichiometry is in the **Excel** download only, not the CSV.
 """
 )
 
@@ -681,10 +688,12 @@ with intro.expander("Reading the results"):
   **Prediction_Score_Sigma** is its standard deviation across passes.
 * **Second_Predict_Mineral** and **Second_Prediction_Score**: the next most likely mineral.
   A low score, or a close second, flags ambiguous compositions, mixed analyses or poor-quality data.
+* **Headline results** such as Fo, An, Mg# and En-Fs-Wo follow the oxides, Total and prediction
+  columns, in the table and in both downloads.
 * **Excel download**: an "All" sheet, plus one sheet per mineral with stoichiometry appended
-  (moles, cations, site assignments, end-members such as Fo or An).
+  (moles, cations, site assignments, end-members).
 * **CSV download**: the predictions table only. A CSV file holds a single table, so it has no
-  per-mineral sheets and **no stoichiometry**. Download the Excel file if you need either.
+  per-mineral sheets and **no full stoichiometry**. Download the Excel file if you need either.
 * **Latent space**: your analyses projected onto the training data. Points far from any cluster
   are unusual for their assigned mineral.
 """

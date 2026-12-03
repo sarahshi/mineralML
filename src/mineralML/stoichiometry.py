@@ -16,7 +16,7 @@ from .constants import OXIDE_MASSES, OXYGEN_NUMBERS, CATION_NUMBERS, OXIDE_TO_CA
 from .plotting import SAME, plot_columns, style_points, ternary_xy, finish_ternary
 
 __all__ = ["BaseMineralCalculator", "oxide_to_element", "element_to_oxide",
-           "element_to_oxide_identity", "AmphiboleCalculator", "AmphiboleClassifier",
+           "element_to_oxide_identity", "KEY_STOICHIOMETRY_COLUMNS", "AmphiboleCalculator", "AmphiboleClassifier",
            "ApatiteCalculator", "BiotiteCalculator", "CarbonateCalculator", "ChloriteCalculator",
            "ClinopyroxeneCalculator", "EpidoteCalculator", "FeldsparCalculator",
            "FeldsparClassifier", "GarnetCalculator", "TASClassifier", "GlassCalculator",
@@ -50,6 +50,10 @@ class BaseMineralCalculator:
     # run without. If absent, they raise one warning and are treated as 0.
     # Empty for oxides, phosphates and carbonates.
     EXPECTED_OXIDES = ()
+
+    # Headline results (e.g., Fo, An) that append_stoichiometry places right
+    # after the prediction columns, so they are the first calculated columns seen.
+    KEY_COLUMNS = ()
 
     # If True, Fe columns are resolved row by row in calculate_components:
     # FeO + Fe2O3 may be given alongside FeOt or Fe2O3t, and FeO or Fe2O3
@@ -382,6 +386,7 @@ class AmphiboleCalculator(BaseMineralCalculator):
     OXYGEN_BASIS = 23
     CATION_BASIS = 13
     MINERAL_SUFFIX = "_Amp"
+    KEY_COLUMNS = ("MgNo",)
     EXPECTED_OXIDES = ("SiO2", "Al2O3", "FeOt", "MgO", "CaO")
 
     OXIDE_MASSES = dict(BaseMineralCalculator.OXIDE_MASSES, **{"F": 18.998403, "Cl": 35.453})
@@ -413,7 +418,7 @@ class AmphiboleCalculator(BaseMineralCalculator):
         sites["Cation_Sum_Si_Mg"] = Si + Ti + Al + Cr + Fe + Mn + Mg
         sites["Cation_Sum_Si_Ca"] = Si + Ca
         sites["Cation_Sum_Amp"] = Si + Ca + Na + K
-        sites["Mgno"] = Mg / (Mg + Fe)
+        sites["MgNo"] = Mg / (Mg + Fe)
     
         cat_norm_13, ridolfi_sites = self.calculate_ridolfi_sites(
             base=base,
@@ -541,10 +546,10 @@ class AmphiboleCalculator(BaseMineralCalculator):
         sites.loc[sites["Charge"] > 46.5, ["Input_Check", "Fail Msg"]] = [False, "unbalanced charge (>46.5)"]
         sites["Fe2_C"] = fe2
         sites.loc[sites["Fe2_C"] < 0, ["Input_Check", "Fail Msg"]] = [False, "unbalanced charge (Fe2<0)"]
-        sites["Mgno_Fe2"] = cat_norm_13.get(f"Mg{cat_norm_13_suffix}", 0) / (
+        sites["MgNo_Fe2"] = cat_norm_13.get(f"Mg{cat_norm_13_suffix}", 0) / (
             cat_norm_13.get(f"Mg{cat_norm_13_suffix}", 0) + fe2
         )
-        sites.loc[100 * sites["Mgno_Fe2"] < 54, ["Input_Check", "Fail Msg"]] = [False, "Low Mg# (<54)"]
+        sites.loc[100 * sites["MgNo_Fe2"] < 54, ["Input_Check", "Fail Msg"]] = [False, "Low Mg# (<54)"]
         sites["Ca_B"] = cat_norm_13.get(f"Ca{cat_norm_13_suffix}", 0)
         sites.loc[sites["Ca_B"] < 1.5, ["Input_Check", "Fail Msg"]] = [False, "Low Ca (<1.5)"]
         sites.loc[sites["Ca_B"] > 2.05, ["Input_Check", "Fail Msg"]] = [False, "High Ca (>2.05)"]
@@ -560,7 +565,7 @@ class AmphiboleCalculator(BaseMineralCalculator):
         # Classification logic
         sites["Classification"] = "N/A"
         lowCa = sites["Ca_B"] < 1.5
-        LowMgno = sites["Mgno_Fe2"] < 0.5
+        LowMgno = sites["MgNo_Fe2"] < 0.5
         MgHbl = cat_norm_13.get(f"Si{cat_norm_13_suffix}", 0) >= 6.5
         Kaer = sites["Ti_C"] > 0.5
         Tsh = sites["A_Sum"] < 0.5
@@ -628,7 +633,7 @@ class AmphiboleCalculator(BaseMineralCalculator):
         mg = base[f"Mg{cat_suffix}"]
         fet = base[f"Fe2t{cat_suffix}"]
         denom = mg + fet
-        sites["Mgno"] = mg / denom.replace(0, np.nan)
+        sites["MgNo"] = mg / denom.replace(0, np.nan)
 
         return sites
 
@@ -719,7 +724,7 @@ class AmphiboleClassifier(AmphiboleCalculator):
 
         # Require the calculator to have produced these; graceful fallback to NaN if missing
         si = comps.get("Si_T_leake", np.nan).to_numpy()
-        mgno = comps.get("Mgno_leake", np.nan).to_numpy()
+        mgno = comps.get("MgNo_leake", np.nan).to_numpy()
 
         if subclass:
             # Exclude low-Ca and high-Ca rows from the Leake ternary
@@ -770,7 +775,7 @@ class AmphiboleClassifier(AmphiboleCalculator):
 
         if df_class is None:
             df_class = self.classify(subclass=subclass)
-        x, y = df_class["Si_T_leake"], df_class["Mgno_leake"]
+        x, y = df_class["Si_T_leake"], df_class["MgNo_leake"]
         if color is None and hue is not None:
             color = hue
 
@@ -954,7 +959,7 @@ class ChloriteCalculator(BaseMineralCalculator):
 
         sites["M_site"] = sites["Al_VI"] + Ti + Fe + Mn + Mg # Fe3, octahedral 
         sites["M1_vacancy"] = (sites["Al_VI"] - sites["Al_IV"]) / 2
-        sites["Mgno"] = Mg / (Mg + Fe)
+        sites["MgNo"] = Mg / (Mg + Fe)
 
         return pd.concat([base, sites], axis=1)
 
@@ -963,6 +968,7 @@ class ClinopyroxeneCalculator(BaseMineralCalculator):
     """Clinopyroxene-specific calculations. Ca(Mg,Fe)Si2O6."""
     OXYGEN_BASIS = 6
     MINERAL_SUFFIX = "_Cpx"
+    KEY_COLUMNS = ("MgNo", "En", "Fs", "Wo")
     EXPECTED_OXIDES = ("SiO2", "Al2O3", "FeOt", "MgO", "CaO")
 
     def calculate_components(self):
@@ -990,7 +996,7 @@ class ClinopyroxeneCalculator(BaseMineralCalculator):
         sites["Cation_Sum"] = base[cation_cols].sum(axis=1)
         sites["M_site"] = Mg + Fe + Ca + Na + Ti + Cr
         sites["T_site"] = Si + Al
-        sites["Mgno"] = (Mg / (Mg + Fe))
+        sites["MgNo"] = (Mg / (Mg + Fe))
         sites["En"] = Mg / (Mg + Fe + Ca)
         sites["Fs"] = Fe / (Mg + Fe + Ca)
         sites["Wo"] = Ca / (Mg + Fe + Ca)
@@ -1113,6 +1119,7 @@ class FeldsparCalculator(BaseMineralCalculator):
     """Feldspar-specific calculations."""
     OXYGEN_BASIS = 8
     MINERAL_SUFFIX = "_Feld"
+    KEY_COLUMNS = ("An", "Ab", "Or")
     EXPECTED_OXIDES = ("SiO2", "Al2O3", "CaO", "Na2O", "K2O")
 
     def calculate_components(self):
@@ -1437,7 +1444,7 @@ class GarnetCalculator(BaseMineralCalculator):
         sites["Grs"] = (1 - sites["And"]) * (sites["Ca_corr"] / (Fe + Mn + Mg + sites["Ca_corr"]))
         sites["End_Sum"] = sites["And"] + sites["Alm"] + sites["Prp"] + sites["Sps"] + sites["Grs"]
 
-        sites["Mgno"] = Mg / (Mg + Fe2)
+        sites["MgNo"] = Mg / (Mg + Fe2)
 
         sites["Al_AlCr"] = Al / (Al + Cr)
         sites["Cr_AlCr"] = Cr / (Al + Cr)
@@ -1583,6 +1590,7 @@ class GlassCalculator(BaseMineralCalculator):
     """Glass-specific calculations."""
     OXYGEN_BASIS = 0
     MINERAL_SUFFIX = "_Gl"
+    KEY_COLUMNS = ("MgNo", "NBO_T")
     ACCEPTS_FE_SPLIT = True
 
     def calculate_components(self, fe3_fet=None):
@@ -1960,6 +1968,7 @@ class OlivineCalculator(BaseMineralCalculator):
     """Olivine-specific calculations. (Mg,Fe)2SiO4."""
     OXYGEN_BASIS = 4
     MINERAL_SUFFIX = "_Ol"
+    KEY_COLUMNS = ("Fo",)
     EXPECTED_OXIDES = ("SiO2", "FeOt", "MgO")
 
     def calculate_components(self):
@@ -1997,6 +2006,7 @@ class OrthopyroxeneCalculator(BaseMineralCalculator):
     """Orthopyroxene-specific calculations."""
     OXYGEN_BASIS = 6
     MINERAL_SUFFIX = "_Opx"
+    KEY_COLUMNS = ("MgNo", "En", "Fs", "Wo")
     EXPECTED_OXIDES = ("SiO2", "Al2O3", "FeOt", "MgO", "CaO")
 
     def calculate_components(self):
@@ -2022,7 +2032,7 @@ class OrthopyroxeneCalculator(BaseMineralCalculator):
         sites["Cation_Sum"] = base[cation_cols].sum(axis=1)
         sites["M_site"] = Mg + Fe + Ca + Na + Ti + Cr
         sites["T_site"] = Si + Al
-        sites["Mgno"] = (Mg / (Mg + Fe))
+        sites["MgNo"] = (Mg / (Mg + Fe))
         sites["En"] = Mg / (Mg + Fe + Ca)
         sites["Fs"] = Fe / (Mg + Fe + Ca)
         sites["Wo"] = Ca / (Mg + Fe + Ca) # Ca_CaMgFe
@@ -2598,7 +2608,7 @@ class PyroxeneClassifier(BaseMineralCalculator):
         sites["Oxygen_Sum"] = self._o_total_from_4cat()
         sites["M_site"] = Mg + Fe + Ca + Na + Ti + Cr
         sites["T_site"] = Si + Al
-        sites["Mgno"] = (Mg / (Mg + Fe))
+        sites["MgNo"] = (Mg / (Mg + Fe))
         sites["En"] = Mg / (Mg + Fe + Ca)
         sites["Fs"] = Fe / (Mg + Fe + Ca)
         sites["Wo"] = Ca / (Mg + Fe + Ca)
@@ -3127,7 +3137,7 @@ class SerpentineCalculator(BaseMineralCalculator):
         sites["Cation_Sum"] = base[cation_cols].sum(axis=1)
         sites["M_site"] = Mg + Fe + Mn
         sites["T_site"] = Si + Al # tetrahedral
-        sites["Mgno"] = Mg / (Mg + Fe)
+        sites["MgNo"] = Mg / (Mg + Fe)
         sites["Feno"] = Fe / (Mg + Fe)
 
         return pd.concat([base, sites], axis=1)
@@ -3137,6 +3147,7 @@ class SodicPyroxeneCalculator(BaseMineralCalculator):
     """Sodic Pyroxene-specific calculations. (Na,Ca)(Mg,Fe3+,Al)Si2O6."""
     OXYGEN_BASIS = 6
     MINERAL_SUFFIX = "_NaPx"
+    KEY_COLUMNS = ("Jd_h", "Aeg_h", "Di_h", "Hd_h", "En_h")
     EXPECTED_OXIDES = ("SiO2", "Al2O3", "FeOt", "MgO", "CaO")
 
     def _o_total_from_4cat(self):
@@ -3197,7 +3208,7 @@ class SodicPyroxeneCalculator(BaseMineralCalculator):
         sites["Oxygen_Sum"] = self._o_total_from_4cat()
         sites["M_site"] = Mg + Fe + Ca + Na + Ti + Cr
         sites["T_site"] = Si + Al
-        sites["Mgno"] = (Mg / (Mg + Fe))
+        sites["MgNo"] = (Mg / (Mg + Fe))
         sites["En"] = Mg / (Mg + Fe + Ca)
         sites["Fs"] = Fe / (Mg + Fe + Ca)
         sites["Wo"] = Ca / (Mg + Fe + Ca)
@@ -3509,6 +3520,11 @@ MINERAL_CALCULATORS = {
     "Zircon": ZirconCalculator,
 }
 
+# Every calculator's headline results (Fo, An, Mg#...), in calculator order.
+KEY_STOICHIOMETRY_COLUMNS = list(dict.fromkeys(
+    c for calc in MINERAL_CALCULATORS.values() for c in calc.KEY_COLUMNS
+))
+
 
 def append_stoichiometry(df, mineral_col="Predict_Mineral", submineral_col="Submineral"):
     """
@@ -3526,7 +3542,9 @@ def append_stoichiometry(df, mineral_col="Predict_Mineral", submineral_col="Subm
 
     Returns:
         pd.DataFrame: df with calculated columns appended. Columns calculated for one
-        mineral are NaN for rows of other minerals.
+        mineral are NaN for rows of other minerals. Total is moved to right after
+        the oxides, and each calculator's KEY_COLUMNS (e.g., Fo, An) to right
+        after the prediction columns.
     """
 
     if mineral_col not in df.columns:
@@ -3559,6 +3577,16 @@ def append_stoichiometry(df, mineral_col="Predict_Mineral", submineral_col="Subm
         return df.copy()
 
     calculated = pd.concat(pieces).reindex(work.index)
-    result = pd.concat([work, calculated], axis=1)
+    # Total goes right after the oxides (ZirconCalculator's OXIDE_MASSES also has
+    # ZrO2 and HfO2), and the headline results right after the prediction block
+    cols = [c for c in work.columns if c != "Total"]
+    pos = max((i + 1 for i, c in enumerate(cols) if c in ZirconCalculator.OXIDE_MASSES), default=0)
+    cols = cols[:pos] + ["Total"] * ("Total" in work.columns) + cols[pos:]
+    prediction = [mineral_col, submineral_col, "Prediction_Score", "Prediction_Score_Sigma",
+                  "Second_Predict_Mineral", "Second_Prediction_Score"]
+    at = max(i + 1 for i, c in enumerate(cols) if c in prediction)
+    key_cols = [c for c in KEY_STOICHIOMETRY_COLUMNS if c in calculated.columns]
+    result = pd.concat([work[cols[:at]], calculated[key_cols], work[cols[at:]],
+                        calculated.drop(columns=key_cols)], axis=1)
     result.index = df.index
     return result

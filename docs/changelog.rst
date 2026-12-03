@@ -3,6 +3,20 @@ Changelog
 =========
 
 
+Version 0.0.3.25
+================
+Mg# is now ``MgNo`` in every calculator, matching ``GlassCalculator``. Previously, amphibole, chlorite, clinopyroxene, garnet, orthopyroxene, serpentine and the pyroxene classifiers returned ``Mgno``, so a mixed export had two Mg# columns. The amphibole columns are renamed too: ``Mgno_leake`` is now ``MgNo_leake`` and ``Mgno_Fe2`` is now ``MgNo_Fe2``. Code that reads ``"Mgno"`` needs ``"MgNo"``. For example:
+
+.. code-block:: python
+
+    res = mm.AmphiboleClassifier(df).calculate_components()
+    res["MgNo"], res["MgNo_leake"]
+
+``append_stoichiometry`` and ``export_predictions_to_excel`` now place the headline results right after the prediction columns, so they are visible without scrolling to the end of the sheet: ``Fo`` for olivine, ``An``, ``Ab`` and ``Or`` for feldspars, ``MgNo``, ``En``, ``Fs`` and ``Wo`` for clinopyroxene and orthopyroxene, ``Jd_h``, ``Aeg_h``, ``Di_h``, ``Hd_h`` and ``En_h`` for Na-pyroxene, ``MgNo`` for amphibole, and ``MgNo`` and ``NBO_T`` for glass. A ``Total`` column moves to right after the oxides. Each sheet now reads: oxides, ``Total``, ``Mineral``, ``Source``, the predictions through ``Submineral``, the headline results, any other input columns, then moles, cations and site assignments. The "All" sheet now includes the headline results as well. Each calculator lists its headline results in ``KEY_COLUMNS``, and ``mm.KEY_STOICHIOMETRY_COLUMNS`` collects them for all minerals.
+
+The web app's predictions table and CSV download now show the headline results, after the oxides and ``Total``. Previously they had no stoichiometry.
+
+
 Version 0.0.3.24
 ================
 ``GlassCalculator`` and ``GlassClassifier`` now return ``NBO_T``, the ratio of non-bridging oxygens to tetrahedral cations (0 for a fully polymerized melt, 4 for isolated tetrahedra), along with ``T``, ``O`` and ``Fe3_FeT``. T counts Si, Al and Fe3+, so NBO/T needs the Fe2+/Fe3+ split. Rows with FeO > 0 and Fe2O3 > 0 use that split, even if FeOt is also given. Rows with only total Fe (FeOt, Fe2O3t, or FeO or Fe2O3 alone) get ``NBO_T`` = NaN with a warning, unless you pass ``fe3_fet``, the molar Fe3+/total Fe, as one value or one per row. NBO/T is anhydrous: H2O is ignored. For example:

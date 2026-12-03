@@ -303,7 +303,8 @@ class test_ExportPredictionsToExcel(unittest.TestCase):
             # Read back the "All" sheet and verify contents
             all_df = pd.read_excel(filepath, sheet_name="All")
             self.assertEqual(len(all_df), len(self.results_df))
-            self.assertListEqual(list(all_df.columns), list(self.results_df.columns))
+            self.assertListEqual(list(all_df.columns), ["SiO2", "MgO", "Predict_Mineral", "MgNo", "En", "Fs", "Wo",
+                                                        "Fo", "Predict_Score"])
  
     def test_export_mineral_sheets(self):
         with TemporaryDirectory() as tmp_dir:
@@ -360,14 +361,13 @@ class test_ExportPredictionsToExcel(unittest.TestCase):
             filepath = os.path.join(tmp_dir, "test_results.xlsx")
             mm.export_predictions_to_excel(df, filename=filepath)
 
-            # "All" keeps the input columns only
+            # "All" keeps the input columns, then the headline results (Fo)
             all_df = pd.read_excel(filepath, sheet_name="All")
-            self.assertListEqual(list(all_df.columns), list(df.columns))
+            self.assertListEqual(list(all_df.columns), list(df.columns) + ["Fo"])
 
             # Mineral sheets keep every prediction column and append calculated ones
             ol = pd.read_excel(filepath, sheet_name="Olivine")
-            self.assertListEqual(list(ol.columns[:len(df.columns)]), list(df.columns))
-            self.assertIn("Fo", ol.columns)
+            self.assertListEqual(list(ol.columns[:len(df.columns) + 1]), list(all_df.columns))
             self.assertAlmostEqual(ol.loc[0, "Fo"], (47.5 / 40.3044) / (47.5 / 40.3044 + 12.1 / 71.844), places=3)
 
             # Oxide rows use their Submineral's calculator; olivine-only columns are dropped

@@ -3,10 +3,12 @@ __pycache__
 *.icloud
 style.mplstyle
 /!ignore/
+/backups/
 /docs/examples/prediction_results.xlsx
 /Data_Clean_Visualize/TrainingData_Cleanup.ipynb
 /Data_Clean_Visualize/mineral_generator_backups.py
 /Data_Clean_Visualize/synth_figs/
+/EDS_EBSD_Maps/MTEX_Figures/
 /Figures/
 /GEOROC_minerals/
 /Validation_Data/LEPR_Penny/
@@ -29,6 +31,7 @@ Validate_AE.py
 /parametermatrix_autoencoder/
 /parametermatrix_neuralnetwork/
 /Maps/
+/mineralML_Papers/
 Data_Plot/mindf_256_64_16_density.pdf
 unsupervised.py
 Torres_Orozco.xlsx

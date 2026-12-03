@@ -51,27 +51,12 @@ def Fe_Conversion(df):
     """
 
     fe_conv = 159.688 / (2 * 71.8464)
-    conditions = [~np.isnan(df['FeO']) & np.isnan(df['FeOt']) & np.isnan(df['Fe2O3']) & np.isnan([df['Fe2O3t']]), # 0
-    ~np.isnan(df['FeOt']) & np.isnan(df['FeO']) & np.isnan(df['Fe2O3']) & np.isnan([df['Fe2O3t']]), # 1
-    ~np.isnan(df['Fe2O3']) & np.isnan(df['Fe2O3t']) & np.isnan(df['FeO']) & np.isnan([df['FeOt']]), # 2
-    ~np.isnan(df['Fe2O3t']) & np.isnan(df['Fe2O3']) & np.isnan(df['FeO']) & np.isnan([df['FeOt']]), # 3
-    ~np.isnan(df['FeO']) & ~np.isnan(df['Fe2O3']) & np.isnan(df['FeOt']) & np.isnan([df['Fe2O3t']]), # 4
-    ~np.isnan(df['FeO']) & ~np.isnan(df['FeOt']) & ~np.isnan(df['Fe2O3']) & np.isnan([df['Fe2O3t']]), # 5
-    ~np.isnan(df['FeO']) & ~np.isnan(df['Fe2O3']) & ~np.isnan(df['Fe2O3t']) & np.isnan([df['FeOt']]), # 6
-    ~np.isnan(df['FeOt']) & ~np.isnan(df['Fe2O3']) & np.isnan(df['Fe2O3t']) & np.isnan([df['FeO']]), # 7
-    ~np.isnan(df['Fe2O3']) & ~np.isnan(df['Fe2O3t']) & np.isnan(df['FeO']) & np.isnan([df['FeOt']]) ] # 8
+    # Use FeOt if reported, then Fe2O3t, then FeO + Fe2O3, then FeO or Fe2O3 alone; 0 if no Fe
+    feot = (df['FeOt'].fillna(df['Fe2O3t'] / fe_conv)
+            .fillna(df['FeO'] + df['Fe2O3'] / fe_conv)
+            .fillna(df['FeO']).fillna(df['Fe2O3'] / fe_conv).fillna(0))
 
-    choices = [ (df['FeO']), # 0
-    (df['FeOt']), # 1
-    (df['Fe2O3'] / fe_conv), # 2
-    (df['Fe2O3t'] / fe_conv), # 3
-    (df['FeO'] + (df['Fe2O3'] / fe_conv)), # 4
-    (df['FeOt']), # 5T
-    (df['Fe2O3t'] / fe_conv), # 6
-    (df['FeOt']), # 7
-    (df['Fe2O3t'] / fe_conv) ] # 8
-
-    df.insert(4, 'FeOt_F', np.select(conditions, choices))
+    df.insert(4, 'FeOt_F', feot)
     df.drop(['FeOt'], axis=1, inplace=True)
     df.rename(columns={"FeOt_F": "FeOt"}, inplace=True)
     
@@ -173,8 +158,8 @@ ax[1].set_ylabel('Ca_B_leake (B-site)')
 plt.tight_layout()
 
 plt.subplots(1, 1, figsize = (5, 5))
-plt.scatter(amp_comp['Si_T_leake'], amp_comp['Mgno_leake'], s = 5, color = 'r')
-plt.scatter(amp_comp_filt['Si_T_leake'], amp_comp_filt['Mgno_leake'], s = 5, color = 'g')
+plt.scatter(amp_comp['Si_T_leake'], amp_comp['MgNo_leake'], s = 5, color = 'r')
+plt.scatter(amp_comp_filt['Si_T_leake'], amp_comp_filt['MgNo_leake'], s = 5, color = 'g')
 plt.xlabel('Si (apfu)')
 plt.ylabel('Mg#')
 plt.tight_layout()

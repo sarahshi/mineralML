@@ -294,7 +294,7 @@ class TestAmphibole(unittest.TestCase):
     def test_amphibole_real(self):
         res = mm.AmphiboleCalculator(_df("Amphibole")).calculate_components()
         # Presence-based due to suffixed columns
-        self.assertTrue(any(k in res.columns for k in ["Mgno_leake"]))
+        self.assertTrue(any(k in res.columns for k in ["MgNo_leake"]))
         self.assertTrue(any("ridolfi" in c for c in res.columns))
 
 
@@ -333,8 +333,8 @@ class TestCarbonate(unittest.TestCase):
 class TestChlorite(unittest.TestCase):
     def test_chlorite_sites(self):
         res = mm.ChloriteCalculator(_df("Chlorite")).calculate_components()
-        _assert_cols(self, res, ["T_site", "M_site", "Mgno", "Al_IV", "Al_VI"])
-        self.assertTrue(0 <= float(res["Mgno"].iloc[0]) <= 1)
+        _assert_cols(self, res, ["T_site", "M_site", "MgNo", "Al_IV", "Al_VI"])
+        self.assertTrue(0 <= float(res["MgNo"].iloc[0]) <= 1)
 
 
 class TestCpx(unittest.TestCase):
@@ -370,9 +370,9 @@ class TestGarnet(unittest.TestCase):
         df = _df("Garnet")
         droop = mm.GarnetCalculator(df).calculate_components(Fe_correction="Droop")
         allfe2 = mm.GarnetCalculator(df).calculate_components(Fe_correction="All_Fe2")
-        _assert_cols(self, droop, ["Mgno","Alm","Prp","Grs","Sps","And"])
-        _assert_cols(self, allfe2, ["Mgno","Alm","Prp","Grs","Sps","And"])
-        self.assertTrue(0.0 <= float(droop["Mgno"].iloc[0]) <= 1.0)
+        _assert_cols(self, droop, ["MgNo","Alm","Prp","Grs","Sps","And"])
+        _assert_cols(self, allfe2, ["MgNo","Alm","Prp","Grs","Sps","And"])
+        self.assertTrue(0.0 <= float(droop["MgNo"].iloc[0]) <= 1.0)
 
 
 class TestGlassCalculator(unittest.TestCase):
@@ -639,8 +639,8 @@ class TestRutile(unittest.TestCase):
 class TestSerpentine(unittest.TestCase):
     def test_serpentine(self):
         res = mm.SerpentineCalculator(_df("Serpentine")).calculate_components()
-        _assert_cols(self, res, ["M_site","T_site","Mgno","Feno"])
-        self.assertTrue(0.0 <= float(res["Mgno"].iloc[0]) <= 1.0)
+        _assert_cols(self, res, ["M_site","T_site","MgNo","Feno"])
+        self.assertTrue(0.0 <= float(res["MgNo"].iloc[0]) <= 1.0)
 
 
 class TestNaPx(unittest.TestCase):
@@ -922,6 +922,15 @@ class test_append_stoichiometry(unittest.TestCase):
     def test_missing_mineral_column_raises(self):
         with self.assertRaises(ValueError):
             mm.append_stoichiometry(self.df.drop(columns="Predict_Mineral"))
+
+    def test_total_and_key_columns_placement(self):
+        df = self.df.assign(Note="x", Total=[100.0, 99.8, 86.0, 0.0])
+        df.insert(df.columns.get_loc("K2O") + 1, "ZrO2", 0.0)
+        cols = list(mm.append_stoichiometry(df).columns)
+        # Total beside the oxides; headline results right after the prediction block, before Note
+        self.assertEqual(cols[cols.index("ZrO2") + 1], "Total")
+        i = cols.index("Prediction_Score")
+        self.assertListEqual(cols[i + 1:i + 6], ["An", "Ab", "Or", "Fo", "Note"])
 
     def test_fe_split_kept_for_glass_only(self):
         # FeO and Fe2O3 beside FeOt, as from prep_df(convert_fe=True)

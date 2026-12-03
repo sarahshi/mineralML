@@ -206,8 +206,9 @@ def export_predictions_to_excel(results_df, filename="prediction_results.xlsx", 
         filename (str or file-like): The Excel file to write.
         stoichiometry (bool): If True, each mineral sheet also gets that mineral's
             stoichiometry (moles, cations, site assignments, end-members) appended
-            to the classified rows, via append_stoichiometry. The "All" sheet is
-            unchanged.
+            to the classified rows, via append_stoichiometry. Headline results
+            (e.g., Fo, An) sit right after the prediction columns, and are the
+            only calculated columns added to the "All" sheet.
 
     Returns:
         str: Path to the saved Excel file.
@@ -218,14 +219,16 @@ def export_predictions_to_excel(results_df, filename="prediction_results.xlsx", 
 
     # Imported here, not at module top: loading scipy (via stoichiometry) right after torch
     # changes OpenMP runtime load order and crashes some macOS conda environments.
-    from .stoichiometry import append_stoichiometry
+    from .stoichiometry import append_stoichiometry, KEY_STOICHIOMETRY_COLUMNS
 
     per_mineral_df = append_stoichiometry(results_df) if stoichiometry else results_df
     calculated_cols = per_mineral_df.columns.difference(results_df.columns)
+    all_cols = [c for c in per_mineral_df.columns
+                if c in results_df.columns or per_mineral_df[c].notna().any() and c in KEY_STOICHIOMETRY_COLUMNS]
 
     with pd.ExcelWriter(filename, engine="openpyxl") as writer:
-        # Write all results
-        results_df.to_excel(writer, sheet_name="All", index=False)
+        # Write all results, with the headline stoichiometry
+        per_mineral_df[all_cols].to_excel(writer, sheet_name="All", index=False)
 
         # write separate sheets for each mineral, dropping other minerals' calculated columns
         for mineral, group in per_mineral_df.groupby("Predict_Mineral"):
