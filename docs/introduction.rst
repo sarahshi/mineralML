@@ -4,11 +4,11 @@ Introduction and Citation
 
 Welcome to ``mineralML``: An Open-Source Machine Learning Package for Probabilistically Classifying Minerals.
 
-``mineralML`` is a Python package (see :doc:`installation`). You can also use it without installing Python, through the web app at `mineralml.streamlit.app <https://mineralml.streamlit.app>`_. Upload a CSV or Excel file of oxide wt% (or type in analyses), get classifications with prediction scores, plot composition diagrams, and download the results with stoichiometry as an Excel file.
+``mineralML`` is a Python package (see :doc:`installation`). You can also use it without installing Python, through the web app at `mineralml.streamlit.app <https://mineralml.streamlit.app>`_. Upload a CSV or Excel file of oxide wt% (or type in analyses), get classifications with prediction scores, plot composition diagrams, and download the results with the stoichiometry and predictions in an Excel file.
 
-The development of this tool is continually in progress. The manuscript is in review at Geochemistry, Geophysics, and Geosystems with the preprint shortly posted on Earth ArXiv. Please make sure you cite this tool if you use it. Software development takes time and and academia does not always recognize the effort taken, but it does recognize citations. 
+The development of this tool is continually in progress. The manuscript is in press at Geochemistry, Geophysics, and Geosystems with the preprint posted on Earth ArXiv. Please make sure you cite this tool if you use it. Software development takes time and and academia does not always recognize the effort taken, but it does recognize citations. 
 
-``mineralML`` is currently in review, with the preprint on Earth ArXiv :cite:p:`Shietal2026`. Please refer to the manuscript for a more detailed description of the development and validation of the method. If you use this package in your work, please cite: 
+``mineralML`` is currently in press, with the preprint on Earth ArXiv :cite:p:`Shietal2026`. Please refer to the manuscript for a more detailed description of the development and validation of the method. If you use this package in your work, please cite: 
 
 .. code-block:: console
 
